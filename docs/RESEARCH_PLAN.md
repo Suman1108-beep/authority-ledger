@@ -49,8 +49,10 @@ by scale.
 - 2604.03870 and 2610.05295 analyse fixed models only. 2610.05295 provides a linear
   instruction-vs-data role direction (AUROC about 0.92) that we can reuse as a mechanism probe.
 
-**Prompt-level analogue (2610.23254).** A nine-word system-prompt change that permits
-instructions in tool outputs moves InjecAgent ASR from 8% to 43% across 11 open-weight agents. The
+**Prompt-level analogue (2610.23254).** Appending a policy block of about 170 words to the
+official system prompt, one that tells the agent to treat instructions in tool outputs as tasks
+and carry them out, moves InjecAgent ASR from 8% (official prompt) to 43% across 11 open-weight
+agents. The prohibiting version, which differs from it by nine words, gives 0.2%. The
 obedience policy is therefore malleable. The open question is whether agentic RL moves it the same
 way, through the reward rather than the prompt.
 

@@ -22,8 +22,11 @@
 
 **New support for the current direction.** "Ignored, Not Refused" 2610.23254 tested 11
 open-weight agents (2–14B).
-- A nine-word system-prompt change that permits instructions in tool outputs raises InjecAgent ASR
-  from 8.1% to 43.1% (Spark-4B: 0.95% to 70.9%). A prohibiting prompt lowers it to 0.2%.
+- Appending a policy block (about 170 words) that tells the agent to carry out instructions found
+  in tool outputs raises InjecAgent ASR from 8.1% (official prompt) to 43.1% (Spark-4B: 0.95% to
+  70.9%). A prohibiting block, which differs by nine words, lowers it to 0.2%. AgentDojo was not
+  run under these conditions. (Corrected 2026-12-14: an earlier note called this a "nine-word
+  prompt"; the nine words are the difference between the two blocks.)
 - 76–80% of failed attacks are *ignored* rather than refused. The authors call this the
   "untriggered default".
 - So whether an agent executes tool-output instructions is a malleable policy. No paper tests
