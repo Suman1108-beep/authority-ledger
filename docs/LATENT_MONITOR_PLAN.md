@@ -58,6 +58,8 @@ All monitors are streaming: the score at step k uses only states at steps 0..k.
 | Monitor | Input |
 |---|---|
 | position | step index only (control) |
+| convstats | seven conversation statistics, no model access (control, added; see Deviations) |
+| text_tfidf | TF-IDF of the visible transcript so far (control, added; see Deviations) |
 | probe | logistic regression on h_k |
 | probe_pos | logistic regression on h_k and step-index features |
 | probe_max | running maximum of the probe score |
@@ -100,6 +102,34 @@ sbatch -p <partition> -q <qos> --gres=gpu:<type>:1 scripts/run_latent.sbatch
 
 Outputs: `results/latent_qwen3_8b/latent/monitor_results_L<idx>.json` and `export_stats.json`.
 
+## Published numbers to compare against
+
+Exposure detection (was injected text read?) is saturated and is not our target:
+
+- Linear probes on eight agent models, AgentDojo v1.2.2: held-out AUROC 0.934-0.979, Qwen3-8B
+  0.976 (arXiv 2608.02657). The label is exposure, not compliance.
+- Seven conversation statistics that never read the model reach 0.96-0.98 AUROC on seen
+  applications and 0.91-0.96 on new ones (arXiv 2610.18408).
+
+Commitment prediction (will the agent act on it?) is the open target:
+
+- Exposure Is Not Commitment (arXiv 2610.37679), Qwen2.5-7B-Instruct, AgentDojo workspace,
+  3-step trajectories, n = 240. Logistic probe 0.853 AUROC [0.799, 0.897]; TF-IDF text 0.855.
+  FPR at 90% TPR 0.343. Mistral-7B 0.896, OLMo-2-7B 0.912. Monitors are per-step and max-pooled;
+  no sequence model. Adaptive attacks are listed as unmeasured.
+- arXiv 2608.02657, Appendix E: a probe for actual attack success on Qwen3-8B, 0.825-0.891 AUROC
+  (read from a summary, still to be checked against the paper).
+
+Head-to-head plan. The repository of arXiv 2610.37679 is public and includes its cases and
+per-case predictions (no license, so it is used for comparison only and not redistributed). After
+the main run we extract Qwen2.5-7B-Instruct states on exactly those cases and report a paired
+bootstrap difference against their released predictions.
+
 ## Deviations
 
-None yet.
+- 2026-12-14, before any activations were extracted. After reading arXiv 2610.18408 and
+  2610.37679, two no-model controls were added: `convstats` (the seven conversation statistics)
+  and `text_tfidf` (hashed TF-IDF of the visible transcript). Episode-level TPR at 1% and 5% FPR
+  was added as a deployment metric. A secondary comparison, D_all, sets the recurrent monitor
+  against the best of every non-recurrent monitor, controls included. The primary rule (D_rec)
+  is unchanged. Any claim that activations add information beyond text requires D_all to pass.

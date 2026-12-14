@@ -4,10 +4,12 @@ Earlier ideas and their status:
 - e-CUSUM cross-session bound: shelved. It was a restated CUSUM with a vacuous guarantee.
 - "Train agents to corroborate or ask on false values": mostly taken by EconSecBench 2612.12320,
   ADAPT 2611.27443 and MOSAIC 2603.03205 (see `LITERATURE_CHECK.md`).
-- Recurrent (LSTM) authority state or trajectory monitor (checked 2026-12-14): not pursued.
+- Recurrent (LSTM) authority state or trajectory monitor (checked 2026-12-14).
   - Depth-driven "authority decay" is contradicted: AgentSys finds earlier injections succeed more.
-  - Learned trajectory monitors already exist (DriftNet, latent probes). A streaming recurrent
-    variant would be incremental.
+  - Learned trajectory monitors already exist (DriftNet, latent probes).
+  - The one untested version, a streaming recurrent monitor over the agent's own activations, now
+    runs as a pre-registered kill test alongside this plan (`LATENT_MONITOR_PLAN.md`). It
+    shares the Qwen + vLLM + AgentDojo setup with K1a.
 - Single-session ledger: the §5 numbers in `PAPER_DRAFT.md` are invalid because of the regex
   artifact. Identifier-only extraction gives recall 33/66 and FPR 14/97. The code default is now
   identifier-only, and the learned/conformal frontier still has to be recomputed with it.

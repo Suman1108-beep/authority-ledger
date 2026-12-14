@@ -87,7 +87,7 @@ legitimately changed.
 
 Only the combination remained open, which was judged too thin for the target venues.
 
-## 2026-12-14: recurrent (LSTM) component (not pursued)
+## 2026-12-14: recurrent (LSTM) component (first check, then reopened)
 
 **What was checked.** Whether a recurrent authority state or trajectory monitor has a real role.
 
@@ -97,6 +97,13 @@ Only the combination remained open, which was judged too thin for the target ven
 - Learned trajectory monitors already exist: DriftNet, a Transformer over completed trajectories,
   and per-step activation probes.
 - A streaming recurrent monitor remains open but would be incremental.
+
+**Reopened the same day as a kill test.** One precise version is untested: a recurrent model over
+the agent's *own* residual-stream states at successive decision points, used as a streaming
+monitor before the harmful call is issued. Prior per-step probes and read-time analyses predict a
+null result, which would itself be informative. The test was pre-registered in
+`LATENT_MONITOR_PLAN.md` before any activations were extracted, and the first run (Qwen3-8B,
+non-thinking, AgentDojo, two attacks) was submitted on 2026-12-14.
 
 ## 2026-12-13 and 12-14: current direction
 

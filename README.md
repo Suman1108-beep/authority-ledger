@@ -21,11 +21,14 @@ with the reasons. Read the status section first.
   14/97. See [Correction](#correction-2026-12-13).
 - **Considered and dropped:**
   - a cross-session e-CUSUM monitor;
-  - training agents to corroborate or ask the user about false values;
-  - a recurrent (LSTM) authority state or trajectory monitor.
+  - training agents to corroborate or ask the user about false values.
 
   Both were checked against the literature and dropped; see
   [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md).
+- **Running: a recurrent monitor over the agent's own activations.** Does an LSTM over the
+  residual stream at successive decision points predict an attacker-directed tool call better than
+  per-step probes? Prior work suggests it may not, so this runs as a pre-registered kill test
+  ([docs/LATENT_MONITOR_PLAN.md](docs/LATENT_MONITOR_PLAN.md)).
 - **Next: does agentic RL training make agents more vulnerable to injection?** This is a
   controlled test ([docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md)). Nothing for it has been run
   yet.
@@ -129,6 +132,10 @@ theory_sim/   toy simulation for the shelved cross-session monitor
 | `src/ledger_eval.py` | B=0 provenance floor |
 | `src/ledger_full.py` | learned influence estimate with a split-conformal budget |
 | `src/delegated_slots.py` | benign control calls whose arguments come from tool outputs |
+| `src/latent_export.py` | traces as chat-template inputs, with exposure and commit labels |
+| `src/latent_extract.py` | residual-stream states of the agent at every decision point |
+| `src/latent_monitor.py` | position control, per-step probes, GRU/LSTM, causal Transformer |
+| `scripts/run_latent.sbatch` | the latent-monitor experiment end to end, resumable |
 
 ## Reproducing
 
@@ -208,6 +215,8 @@ python -m unittest discover -s tests
       identifier-only extraction.
 - [ ] Add `results/natural_fragments.json` and the per-run `episodes.jsonl` files from the
       cluster.
+- [ ] Latent-monitor kill test on Qwen3-8B (non-thinking); if it passes, thinking mode and a
+      second model family.
 - [ ] K1a: Qwen2.5-Instruct vs. Tool-N1 on AgentDojo.
 - [ ] K1b: GRPO with a tool-output-instruction share of 0 vs. 0.5.
 - [ ] Retire or rewrite [docs/PAPER_DRAFT.md](docs/PAPER_DRAFT.md), depending on K1b.
