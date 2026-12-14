@@ -147,3 +147,13 @@ bootstrap difference against their released predictions.
   unchanged. On Qwen3-14B the verdict is KILL under the old metric and under the macro mean
   computed by hand from the per-suite values (gru and lstm 0.01-0.02 below probe_delta at the
   best layer). So the change does not move the verdict on the data seen so far.
+- 2026-12-15, after the Qwen3-14B and Qwen2.5-7B commit results. Two analyses were added. Both
+  are labelled exploratory, and neither changes the pre-registered rule.
+  - `exposure`: label every decision point by whether injected text is already in the context.
+    It asks whether the no-model controls match the activation probes there, as arXiv 2610.18408
+    reports.
+  - `commit_early`: the commitment task without the commit step itself. It asks whether the
+    probes only read the tool call the model is about to write.
+  For every task we report D_act_vs_text: the best activation probe minus the best monitor that
+  sees only the transcript (controls and detectors), with a bootstrap CI.
+  Observed before these runs: on commitment, D_act_vs_text was about +0.11 to +0.14 on both models.

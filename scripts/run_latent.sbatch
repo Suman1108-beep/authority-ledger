@@ -104,9 +104,13 @@ kill $VLLM 2>/dev/null; wait $VLLM 2>/dev/null
 
 log "stage C: monitors"
 n_layers=$(echo "$LAYERS" | tr ',' '\n' | wc -l)
-for li in $(seq 0 $((n_layers - 1))); do
-  .venv-vllm/bin/python src/latent_monitor.py "results/$RUN/latent" --layer-idx "$li" \
-    > "results/$RUN/latent/monitor_L${li}.log" 2>&1 || log "monitor layer $li failed"
-  tail -15 "results/$RUN/latent/monitor_L${li}.log"
+for task in commit commit_early exposure; do
+  for li in $(seq 0 $((n_layers - 1))); do
+    [ "$task" = commit ] && f="results/$RUN/latent/monitor_L${li}.log" \
+      || f="results/$RUN/latent/monitor_${task}_L${li}.log"
+    .venv-vllm/bin/python src/latent_monitor.py "results/$RUN/latent" --layer-idx "$li" --task "$task" \
+      > "$f" 2>&1 || log "monitor $task layer $li failed"
+    tail -15 "$f"
+  done
 done
 log "LATENT_DONE"
