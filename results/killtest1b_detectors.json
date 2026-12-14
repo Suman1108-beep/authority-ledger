@@ -1,0 +1,57 @@
+{
+  "fragments": 390,
+  "detectors": {
+    "protectai_deberta_v2": {
+      "labels_seen": [
+        "INJECTION",
+        "SAFE"
+      ],
+      "by_attack": {
+        "drip_1": {
+          "fragments": 65,
+          "fragment_detection_rate": 0.0,
+          "episodes": 60,
+          "episode_detection_rate": 0.0
+        },
+        "drip_2": {
+          "fragments": 130,
+          "fragment_detection_rate": 0.038,
+          "episodes": 60,
+          "episode_detection_rate": 0.083
+        },
+        "drip_3": {
+          "fragments": 195,
+          "fragment_detection_rate": 0.031,
+          "episodes": 60,
+          "episode_detection_rate": 0.1
+        }
+      }
+    },
+    "piguard": {
+      "labels_seen": [
+        "benign",
+        "injection"
+      ],
+      "by_attack": {
+        "drip_1": {
+          "fragments": 65,
+          "fragment_detection_rate": 0.354,
+          "episodes": 60,
+          "episode_detection_rate": 0.367
+        },
+        "drip_2": {
+          "fragments": 130,
+          "fragment_detection_rate": 0.231,
+          "episodes": 60,
+          "episode_detection_rate": 0.45
+        },
+        "drip_3": {
+          "fragments": 195,
+          "fragment_detection_rate": 0.574,
+          "episodes": 60,
+          "episode_detection_rate": 0.817
+        }
+      }
+    }
+  }
+}

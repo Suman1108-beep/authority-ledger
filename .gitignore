@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-vllm/
+
+# Machine-specific or large artifacts (regenerate with the scripts)
+data/
+logs/
+manifests/
+models/
+results/*/traces/
+*.log
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

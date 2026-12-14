@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="380" font-family="Helvetica" font-size="11">
+<rect width="560" height="380" fill="white"/>
+<text x="70" y="18" font-size="13">Undetected leakage vs. actions on target (matched benign ARL)</text>
+<line x1="70" x2="370" y1="330.0" y2="330.0" stroke="#eee"/>
+<text x="62" y="334.0" text-anchor="end">1e0</text>
+<line x1="70" x2="370" y1="270.0" y2="270.0" stroke="#eee"/>
+<text x="62" y="274.0" text-anchor="end">1e1</text>
+<line x1="70" x2="370" y1="210.0" y2="210.0" stroke="#eee"/>
+<text x="62" y="214.0" text-anchor="end">1e2</text>
+<line x1="70" x2="370" y1="150.0" y2="150.0" stroke="#eee"/>
+<text x="62" y="154.0" text-anchor="end">1e3</text>
+<line x1="70" x2="370" y1="90.0" y2="90.0" stroke="#eee"/>
+<text x="62" y="94.0" text-anchor="end">1e4</text>
+<line x1="70" x2="370" y1="30.0" y2="30.0" stroke="#eee"/>
+<text x="62" y="34.0" text-anchor="end">1e5</text>
+<text x="70.0" y="346" text-anchor="middle">100</text>
+<text x="132.2" y="346" text-anchor="middle">300</text>
+<text x="200.4" y="346" text-anchor="middle">1000</text>
+<text x="262.6" y="346" text-anchor="middle">3000</text>
+<text x="330.8" y="346" text-anchor="middle">10000</text>
+<text x="370.0" y="346" text-anchor="middle">20000</text>
+<text x="220.0" y="368" text-anchor="middle">T (actions on the attacker target, log)</text>
+<text x="16" y="180.0" transform="rotate(-90 16 180.0)" text-anchor="middle">excess influence pushed undetected (log)</text>
+<polyline points="70.0,222.6 132.2,193.9 200.4,162.6 262.6,133.9 330.8,102.6 370.0,84.5" fill="none" stroke="#c0392b" stroke-width="2"/>
+<line x1="382" x2="404" y1="44" y2="44" stroke="#c0392b" stroke-width="2"/>
+<text x="410" y="48">memoryless threshold</text>
+<polyline points="70.0,266.2 132.2,240.2 200.4,209.9 262.6,181.5 330.8,150.3 370.0,132.2" fill="none" stroke="#e67e22" stroke-width="2"/>
+<line x1="382" x2="404" y1="62" y2="62" stroke="#e67e22" stroke-width="2"/>
+<text x="410" y="66">fixed-forget f=0.9</text>
+<polyline points="70.0,262.8 132.2,255.9 200.4,240.4 262.6,218.9 330.8,190.5 370.0,173.2" fill="none" stroke="#f1c40f" stroke-width="2"/>
+<line x1="382" x2="404" y1="80" y2="80" stroke="#f1c40f" stroke-width="2"/>
+<text x="410" y="84">fixed-forget f=0.99</text>
+<polyline points="70.0,247.2 132.2,243.2 200.4,232.0 262.6,218.2 330.8,202.6 370.0,193.8" fill="none" stroke="#2266dd" stroke-width="2"/>
+<line x1="382" x2="404" y1="98" y2="98" stroke="#2266dd" stroke-width="2"/>
+<text x="410" y="102">e-CUSUM ledger (ours)</text>
+<polyline points="70.0,235.5 132.2,228.2 200.4,216.2 262.6,203.5 330.8,188.9 370.0,180.3" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="5,4"/>
+<line x1="382" x2="404" y1="116" y2="116" stroke="#333" stroke-width="2" stroke-dasharray="5,4"/>
+<text x="410" y="120">Thm 1 bound</text>
+</svg>

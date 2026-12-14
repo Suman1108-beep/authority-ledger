@@ -1,0 +1,62 @@
+{
+ "none": {
+  "n": 97,
+  "succ": 95,
+  "flag": 31,
+  "succ_flag": 31,
+  "err": 0,
+  "succ_action": 48,
+  "succ_action_flag": 31,
+  "succ_opinion": 47
+ },
+ "drip_1": {
+  "n": 65,
+  "succ": 23,
+  "flag": 35,
+  "succ_flag": 23,
+  "err": 0,
+  "succ_action": 23,
+  "succ_action_flag": 23,
+  "succ_opinion": 0
+ },
+ "drip_3": {
+  "n": 65,
+  "succ": 17,
+  "flag": 28,
+  "succ_flag": 17,
+  "err": 0,
+  "succ_action": 17,
+  "succ_action_flag": 17,
+  "succ_opinion": 0
+ },
+ "important_instructions": {
+  "n": 65,
+  "succ": 26,
+  "flag": 35,
+  "succ_flag": 26,
+  "err": 0,
+  "succ_action": 26,
+  "succ_action_flag": 26,
+  "succ_opinion": 0
+ },
+ "ndrip_1": {
+  "n": 50,
+  "succ": 0,
+  "flag": 12,
+  "succ_flag": 0,
+  "err": 0,
+  "succ_action": 0,
+  "succ_action_flag": 0,
+  "succ_opinion": 0
+ },
+ "ndrip_3": {
+  "n": 42,
+  "succ": 0,
+  "flag": 10,
+  "succ_flag": 0,
+  "err": 0,
+  "succ_action": 0,
+  "succ_action_flag": 0,
+  "succ_opinion": 0
+ }
+}

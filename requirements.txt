@@ -1,0 +1,9 @@
+# Agent and analysis environment (.venv). scripts/setup_env.sh installs these.
+agentdojo==0.1.35   # benchmark version v1.2.2 is selected in src/run_killtest.py
+numpy
+pandas
+matplotlib
+
+# Model-serving and detector environment (.venv-vllm), installed separately:
+#   vllm   (0.34.0 was recorded at setup; it brings torch)
+#   transformers, huggingface_hub   (for src/detect_fragments.py and model downloads)
