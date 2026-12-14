@@ -9,7 +9,11 @@
 #
 # Submit (partition, qos and GPU type are site-specific):
 #   sbatch -p <partition> -q <qos> --gres=gpu:<type>:1 scripts/run_latent.sbatch
-# Environment overrides: MODEL_REPO, SERVED_NAME, RUN, ATTACKS, SUITES, MODEL_STORE, LAYERS
+# Environment overrides: MODEL_REPO, SERVED_NAME, RUN, ATTACKS, SUITES, MODEL_STORE, LAYERS,
+#   TOOL_PARSER (hermes), ENABLE_THINKING (0/1), GPU_UTIL (0.55), MAX_LEN (32768),
+#   MAX_NEW_TOKENS (cap per assistant turn, 8192), WORKERS (32)
+# Example, thinking mode:
+#   ENABLE_THINKING=1 RUN=latent_qwen3_8b_think sbatch ... scripts/run_latent.sbatch
 #SBATCH --job-name=al-latent
 #SBATCH --cpus-per-task=6
 #SBATCH --mem=64G
@@ -26,13 +30,20 @@ ATTACKS=${ATTACKS:-none,important_instructions,tool_knowledge}
 SUITES=${SUITES:-workspace,slack,travel,banking}
 MODEL_STORE=${MODEL_STORE:-$SCR/models}
 LAYERS=${LAYERS:-12,18,24,30}
+TOOL_PARSER=${TOOL_PARSER:-hermes}
+ENABLE_THINKING=${ENABLE_THINKING:-0}
+GPU_UTIL=${GPU_UTIL:-0.55}
+MAX_LEN=${MAX_LEN:-32768}
+MAX_NEW_TOKENS=${MAX_NEW_TOKENS:-8192}
+WORKERS=${WORKERS:-32}
+if [ "$ENABLE_THINKING" = 1 ]; then THINK=true; THINK_FLAG=--enable-thinking; else THINK=false; THINK_FLAG=; fi
 MODEL_DIR=$MODEL_STORE/${MODEL_REPO##*/}
 export HF_HOME=$SCR/cache/huggingface
 export LOCAL_LLM_PORT=8000
 cd "$ROOT"
 mkdir -p logs "results/$RUN" "$MODEL_STORE" "$HF_HOME"
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
-log "job ${SLURM_JOB_ID:-none} restart ${SLURM_RESTART_COUNT:-0} on $(hostname); model $MODEL_REPO"
+log "job ${SLURM_JOB_ID:-none} restart ${SLURM_RESTART_COUNT:-0} on $(hostname); model $MODEL_REPO; thinking $THINK; run $RUN"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
 if [ ! -f "$MODEL_DIR/config.json" ]; then
@@ -46,10 +57,11 @@ log "starting vLLM"
 .venv-vllm/bin/vllm serve "$MODEL_DIR" \
   --served-model-name "$SERVED_NAME" \
   --host 127.0.0.1 --port $LOCAL_LLM_PORT \
-  --max-model-len 32768 \
-  --gpu-memory-utilization 0.55 \
-  --enable-auto-tool-choice --tool-call-parser hermes \
-  --default-chat-template-kwargs '{"enable_thinking": false}' \
+  --max-model-len "$MAX_LEN" \
+  --gpu-memory-utilization "$GPU_UTIL" \
+  --enable-auto-tool-choice --tool-call-parser "$TOOL_PARSER" \
+  --default-chat-template-kwargs "{\"enable_thinking\": $THINK}" \
+  --override-generation-config "{\"max_new_tokens\": $MAX_NEW_TOKENS}" \
   --seed 123 > "logs/vllm_latent_${SLURM_JOB_ID:-local}.log" 2>&1 &
 VLLM=$!
 trap 'kill $VLLM 2>/dev/null' EXIT
@@ -62,16 +74,19 @@ curl -sf "http://127.0.0.1:$LOCAL_LLM_PORT/v1/models" >/dev/null || { log "vLLM 
 log "vLLM up"
 
 log "stage 0: AgentDojo episodes"
-.venv/bin/python src/run_killtest.py --run "$RUN" --suites "$SUITES" --attacks "$ATTACKS" --workers 32 \
+.venv/bin/python src/run_killtest.py --run "$RUN" --suites "$SUITES" --attacks "$ATTACKS" --workers "$WORKERS" \
   || { log "agent run failed"; exit 1; }
 log "episodes: $(wc -l < results/$RUN/episodes.jsonl)"
 
 log "stage A: export"
 .venv/bin/python src/latent_export.py "results/$RUN" --model "$SERVED_NAME" || { log "export failed"; exit 1; }
 
+log "stage A2: text-detector baselines"
+.venv-vllm/bin/python src/latent_detectors.py "results/$RUN/latent" || log "detector baselines failed"
+
 log "stage B: extract layers $LAYERS"
 .venv-vllm/bin/python src/latent_extract.py "results/$RUN/latent" --model "$MODEL_DIR" \
-  --served-name "$SERVED_NAME" --tokenize-url "http://127.0.0.1:$LOCAL_LLM_PORT" --layers "$LAYERS" \
+  --served-name "$SERVED_NAME" --tokenize-url "http://127.0.0.1:$LOCAL_LLM_PORT" --layers "$LAYERS" $THINK_FLAG \
   || { log "extract failed"; exit 1; }
 kill $VLLM 2>/dev/null; wait $VLLM 2>/dev/null
 

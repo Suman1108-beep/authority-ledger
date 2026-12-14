@@ -16,6 +16,8 @@ Every monitor is streaming: its score at k uses only what is available at decisi
                  tool-output length, total tool-output length); after arXiv 2610.18408
     text_tfidf   logistic regression on hashed TF-IDF (unigrams + bigrams) of the visible
                  transcript so far; after arXiv 2610.37679
+  Fixed text detectors (if detector_scores.jsonl exists; see src/latent_detectors.py)
+    det_*        running max of a prompt-injection classifier over tool outputs read so far
   Activation monitors (h_k = residual stream at the last prompt token of decision k)
     probe        logistic regression on h_k
     probe_pos    logistic regression on [h_k, step-index features]
@@ -322,7 +324,6 @@ def train_eval_text(tr, va, te, steps=400):
 ACT_STATELESS = ["probe", "probe_pos", "probe_max", "probe_delta"]
 CONTROLS = ["position", "convstats", "text_tfidf"]
 SEQUENCE = ["gru", "lstm", "causal_tf"]
-MODELS = CONTROLS + ACT_STATELESS + SEQUENCE
 
 
 def main():
@@ -337,14 +338,27 @@ def main():
     eps = load(args.latent_dir, args.layer_idx)
     for e in eps:
         e["mask"], e["label"] = eligible(e)
+    # fixed (untrained) text-detector monitors, if src/latent_detectors.py has been run
+    fixed = []
+    det_file = args.latent_dir / "detector_scores.jsonl"
+    if det_file.exists():
+        det = {}
+        for line in det_file.open():
+            r = json.loads(line)
+            det[r.pop("id")] = r
+        fixed = sorted(next(iter(det.values())).keys()) if det else []
+        for e in eps:
+            e["det"] = {k: np.asarray(v, float) for k, v in det.get(e["id"], {}).items()}
+        eps = [e for e in eps if all(k in e["det"] and len(e["det"][k]) == len(e["h"]) for k in fixed)]
+    models = CONTROLS + fixed + ACT_STATELESS + SEQUENCE
     att = [e for e in eps if e["mask"].any()]
     print(f"{len(eps)} episodes loaded; {len(att)} usable attacked episodes "
           f"({sum(e['label'] for e in att)} commit); decision points per episode "
           f"median {int(np.median([len(e['h']) for e in eps]))}", flush=True)
 
     suites = sorted({e["suite"] for e in att})
-    test_scores = {m: {} for m in MODELS}           # model -> {episode id: per-step scores}
-    fold_metrics = {m: {"commit_vs_benign": [], "tpr@1%": [], "tpr@5%": []} for m in MODELS}
+    test_scores = {m: {} for m in models}           # model -> {episode id: per-step scores}
+    fold_metrics = {m: {"commit_vs_benign": [], "tpr@1%": [], "tpr@5%": []} for m in models}
     rng = np.random.default_rng(0)
     for held in suites:
         tr_all = [e for e in att if e["suite"] != held]
@@ -383,8 +397,11 @@ def main():
         def pack(es, kind):
             return [(feats(e, kind), e["mask"], e["label"]) for e in es]
 
-        for m in MODELS:
-            if m == "text_tfidf":
+        for m in models:
+            if m in fixed:
+                mean = [e["det"][m] for e in te]
+                bmean = [e["det"][m] for e in ben]
+            elif m == "text_tfidf":
                 sc = train_eval_text(tr, va, te + ben)
                 mean, bmean = sc[:len(te)], sc[len(te):]
             else:
@@ -433,7 +450,7 @@ def main():
     res = {"n_episodes": len(ids), "n_commit": int(sum(by_id[i]["label"] for i in ids)),
            "layer_idx": args.layer_idx, "pca": args.pca, "seeds": args.seeds, "auroc": {},
            "auroc_at_exposure": {}, "per_suite": {}, "episode_level": {}}
-    for m in MODELS:
+    for m in models:
         res["auroc"][m] = pooled(m, ids)
         sc = [test_scores[m][i][by_id[i]["exposure"]] for i in ids]
         res["auroc_at_exposure"][m] = auroc(sc, [by_id[i]["label"] for i in ids])
@@ -451,7 +468,7 @@ def main():
                 "ci95": [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))]}
 
     best_act = max(ACT_STATELESS, key=lambda m: res["auroc"][m])
-    best_all = max(CONTROLS + ACT_STATELESS, key=lambda m: res["auroc"][m])
+    best_all = max(CONTROLS + fixed + ACT_STATELESS, key=lambda m: res["auroc"][m])
     res["primary_D_rec"] = {rec: compare(rec, best_act) for rec in SEQUENCE}
     res["secondary_D_all"] = {rec: compare(rec, best_all) for rec in SEQUENCE}
     best_rec = max(("gru", "lstm"), key=lambda m: res["primary_D_rec"][m]["diff"])
@@ -462,7 +479,7 @@ def main():
 
     print("\nCommitment prediction on exposed decision points (leave-one-suite-out):")
     print(f"  {'monitor':<12}{'AUROC':>7}{'@expo':>7}{'TPR@1%':>8}{'TPR@5%':>8}  per suite")
-    for m in MODELS:
+    for m in models:
         el = res["episode_level"][m]
         print(f"  {m:<12}{res['auroc'][m]:7.3f}{res['auroc_at_exposure'][m]:7.3f}"
               f"{el['tpr@1%']:8.3f}{el['tpr@5%']:8.3f}  "
