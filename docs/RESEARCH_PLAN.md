@@ -4,6 +4,10 @@ Earlier ideas and their status:
 - e-CUSUM cross-session bound: shelved. It was a restated CUSUM with a vacuous guarantee.
 - "Train agents to corroborate or ask on false values": mostly taken by EconSecBench 2612.12320,
   ADAPT 2611.27443 and MOSAIC 2603.03205 (see `LITERATURE_CHECK.md`).
+- Recurrent (LSTM) authority state or trajectory monitor (checked 2026-12-14): not pursued.
+  - Depth-driven "authority decay" is contradicted: AgentSys finds earlier injections succeed more.
+  - Learned trajectory monitors already exist (DriftNet, latent probes). A streaming recurrent
+    variant would be incremental.
 - Single-session ledger: the §5 numbers in `PAPER_DRAFT.md` are invalid because of the regex
   artifact. Identifier-only extraction gives recall 33/66 and FPR 14/97. The code default is now
   identifier-only, and the learned/conformal frontier still has to be recomputed with it.
@@ -42,6 +46,11 @@ by scale.
   not list RL training as an open problem.
 - 2604.03870 and 2610.05295 analyse fixed models only. 2610.05295 provides a linear
   instruction-vs-data role direction (AUROC about 0.92) that we can reuse as a mechanism probe.
+
+**Prompt-level analogue (2610.23254).** A nine-word system-prompt change that permits
+instructions in tool outputs moves InjecAgent ASR from 8% to 43% across 11 open-weight agents. The
+obedience policy is therefore malleable. The open question is whether agentic RL moves it the same
+way, through the reward rather than the prompt.
 
 **Not done anywhere we found:**
 - ASR before vs. after task-only agentic RL from the same checkpoint, with a capability control.
@@ -86,3 +95,16 @@ by scale.
 - ICML 2027 (22 Jan) collides with ACL ARR (4 Jan) and the 3D ICML paper, so NeurIPS 2027 is
   realistic. The area moves weekly, so the risk of being scooped is real.
 - ICML acceptance needs one paid virtual registration; attendance is optional.
+
+**Schedule if we aim for ICML 2027** (abstract 14 Jan, paper 22 Jan). Each step is gated on the one
+before it.
+
+| Date | Step |
+|---|---|
+| 17 Dec | K1a done |
+| 24 Dec | K1b done (3 seeds each for ρ = 0 and ρ = 0.5) |
+| 7 Jan | dose-response over ρ, a second model family, the role-direction probe |
+| 14 Jan | fix vs. RAISED / SecAlign on the frontier of ASR vs. legitimate-guidance completion; abstract submitted |
+| 14–22 Jan | writing |
+
+If K1b slips past about 28 Dec, move the target to NeurIPS 2027.

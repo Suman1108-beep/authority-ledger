@@ -87,6 +87,17 @@ legitimately changed.
 
 Only the combination remained open, which was judged too thin for the target venues.
 
+## 2026-12-14: recurrent (LSTM) component (not pursued)
+
+**What was checked.** Whether a recurrent authority state or trajectory monitor has a real role.
+
+**Findings.**
+- The supporting phenomenon, injection success rising with trajectory depth, is contradicted:
+  AgentSys reports that earlier injections succeed more often.
+- Learned trajectory monitors already exist: DriftNet, a Transformer over completed trajectories,
+  and per-step activation probes.
+- A streaming recurrent monitor remains open but would be incremental.
+
 ## 2026-12-13 and 12-14: current direction
 
 **The question.** Does agentic RL training increase injection vulnerability by rewarding

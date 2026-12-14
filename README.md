@@ -21,7 +21,8 @@ with the reasons. Read the status section first.
   14/97. See [Correction](#correction-2026-12-13).
 - **Considered and dropped:**
   - a cross-session e-CUSUM monitor;
-  - training agents to corroborate or ask the user about false values.
+  - training agents to corroborate or ask the user about false values;
+  - a recurrent (LSTM) authority state or trajectory monitor.
 
   Both were checked against the literature and dropped; see
   [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md).

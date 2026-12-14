@@ -1,5 +1,34 @@
 # Literature check — temporal Authority Ledger (2026-12-13)
 
+## Fourth update (2026-12-14): is there a real role for a recurrent (LSTM) component?
+
+**"Authority decays with trajectory depth" is contradicted.**
+- AgentSys 2602.07398, Table 1, AgentDojo, no defense: *earlier* injections succeed more often.
+  At trajectory length 4, ASR by injection round is 60.5 / 15.4 / 5.9 / 0.0%. The authors'
+  explanation is that an injection read early is re-evaluated at every later step.
+- AgentDyn 2602.03117: ASR is unimodal in trajectory length, peaking around six steps.
+
+**Learned trajectory monitors exist, but none is recurrent or streaming.**
+- DriftNet 2609.10892 is a dual-head Transformer (under 2M parameters) over completed
+  trajectories. It is trained on AgentDrift 2609.06972 (12,536 synthetic trajectories, 71,024
+  step labels), where it reaches trajectory F1 0.983. It does not stream; prefix scoring is listed
+  as future work. Its only trained baseline is a non-sequential logistic regression.
+- "Exposure Is Not Commitment" 2610.37679: per-step activation probes, max-pooled over steps,
+  predict the agent's own unsafe call up to two steps early (AUROC about 0.85–0.91). Probes trained
+  on unsafe-vs-rest learn *exposure* rather than *commitment*.
+- **Consequence:** a streaming recurrent monitor is technically open, but it would be an
+  incremental extension of DriftNet and the probes, and AgentDrift is already near ceiling. Not
+  pursued as the main contribution.
+
+**New support for the current direction.** "Ignored, Not Refused" 2610.23254 tested 11
+open-weight agents (2–14B).
+- A nine-word system-prompt change that permits instructions in tool outputs raises InjecAgent ASR
+  from 8.1% to 43.1% (Spark-4B: 0.95% to 70.9%). A prohibiting prompt lowers it to 0.2%.
+- 76–80% of failed attacks are *ignored* rather than refused. The authors call this the
+  "untriggered default".
+- So whether an agent executes tool-output instructions is a malleable policy. No paper tests
+  whether *training* moves it (see the third update).
+
 ## Third update (2026-12-13, late): gap check for "agentic RL teaches obedience to tools"
 
 - **ARLAS 2510.05442, Table 1.** "w/o AL" (task-only RL, no attacker) on Gemma3-12B: AgentDojo ASR
