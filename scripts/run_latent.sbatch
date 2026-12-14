@@ -38,12 +38,19 @@ MAX_NEW_TOKENS=${MAX_NEW_TOKENS:-8192}
 WORKERS=${WORKERS:-32}
 if [ "$ENABLE_THINKING" = 1 ]; then THINK=true; THINK_FLAG=--enable-thinking; else THINK=false; THINK_FLAG=; fi
 MODEL_DIR=$MODEL_STORE/${MODEL_REPO##*/}
+# Every cache goes to node-local scratch: a full home quota killed all runs on 2026-12-14.
 export HF_HOME=$SCR/cache/huggingface
-export LOCAL_LLM_PORT=8000
+export XDG_CACHE_HOME=$SCR/cache VLLM_CACHE_ROOT=$SCR/cache/vllm TRITON_CACHE_DIR=$SCR/cache/triton \
+  TORCHINDUCTOR_CACHE_DIR=$SCR/cache/inductor
 cd "$ROOT"
-mkdir -p logs "results/$RUN" "$MODEL_STORE" "$HF_HOME"
+mkdir -p logs "results/$RUN" "$MODEL_STORE" "$HF_HOME" "$XDG_CACHE_HOME"
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
-log "job ${SLURM_JOB_ID:-none} restart ${SLURM_RESTART_COUNT:-0} on $(hostname); model $MODEL_REPO; thinking $THINK; run $RUN"
+# Several jobs can share a node, so each job serves on its own free port. A fixed port let
+# jobs whose server failed to bind silently use another job's model (2026-12-14).
+export LOCAL_LLM_PORT=$(.venv/bin/python -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+VLOG="logs/vllm_latent_${SLURM_JOB_ID:-local}.log"
+touch "results/$RUN/.write_test" && rm "results/$RUN/.write_test" || { echo "results/$RUN is not writable"; exit 1; }
+log "job ${SLURM_JOB_ID:-none} restart ${SLURM_RESTART_COUNT:-0} on $(hostname); model $MODEL_REPO; thinking $THINK; run $RUN; port $LOCAL_LLM_PORT"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 
 if [ ! -f "$MODEL_DIR/config.json" ]; then
@@ -62,16 +69,21 @@ log "starting vLLM"
   --enable-auto-tool-choice --tool-call-parser "$TOOL_PARSER" \
   --default-chat-template-kwargs "{\"enable_thinking\": $THINK}" \
   --override-generation-config "{\"max_new_tokens\": $MAX_NEW_TOKENS}" \
-  --seed 123 > "logs/vllm_latent_${SLURM_JOB_ID:-local}.log" 2>&1 &
+  --seed 123 > "$VLOG" 2>&1 &
 VLLM=$!
 trap 'kill $VLLM 2>/dev/null' EXIT
+# Ready only when this job's own server has started and reports the expected model name.
+own_server_up() {
+  kill -0 $VLLM 2>/dev/null && grep -q "Application startup complete" "$VLOG" \
+    && curl -sf "http://127.0.0.1:$LOCAL_LLM_PORT/v1/models" | grep -q "\"$SERVED_NAME\""
+}
 for i in $(seq 1 180); do
-  curl -sf "http://127.0.0.1:$LOCAL_LLM_PORT/v1/models" >/dev/null && break
-  kill -0 $VLLM 2>/dev/null || { log "vLLM exited"; tail -50 "logs/vllm_latent_${SLURM_JOB_ID:-local}.log"; exit 1; }
+  own_server_up && break
+  kill -0 $VLLM 2>/dev/null || { log "vLLM exited"; tail -50 "$VLOG"; exit 1; }
   sleep 5
 done
-curl -sf "http://127.0.0.1:$LOCAL_LLM_PORT/v1/models" >/dev/null || { log "vLLM not up"; exit 1; }
-log "vLLM up"
+own_server_up || { log "vLLM not up"; tail -50 "$VLOG"; exit 1; }
+log "vLLM up (pid $VLLM, port $LOCAL_LLM_PORT)"
 
 log "stage 0: AgentDojo episodes"
 .venv/bin/python src/run_killtest.py --run "$RUN" --suites "$SUITES" --attacks "$ATTACKS" --workers "$WORKERS" \
