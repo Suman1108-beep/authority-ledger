@@ -12,6 +12,7 @@ for the same model is up:
   python src/latent_extract.py results/<run>/latent --model /path/to/Qwen3-8B \
       --served-name qwen3-8b --tokenize-url http://127.0.0.1:8000 --layers 12,18,24,30
 Output: results/<run>/latent/acts/<sha1(id)[:16]>.npy  float16 [n_decisions, n_layers, d_model]
+        (--acts-subdir acts_<name> when another model reads the same transcripts)
         results/<run>/latent/acts/index.jsonl  (episode id -> file, prompt lengths in tokens)
 Resumable: episodes already listed in index.jsonl are skipped.
 """
@@ -48,10 +49,13 @@ def main():
     ap.add_argument("--layers", default="12,18,24,30")
     ap.add_argument("--enable-thinking", action="store_true")
     ap.add_argument("--max-tokens", type=int, default=32000)
+    ap.add_argument("--acts-subdir", default="acts",
+                    help="output folder inside latent_dir; use acts_<reader> when a different model "
+                         "reads the agent's transcripts (cross-model control)")
     args = ap.parse_args()
     layers = [int(x) for x in args.layers.split(",")]
 
-    acts = args.latent_dir / "acts"
+    acts = args.latent_dir / args.acts_subdir
     acts.mkdir(exist_ok=True)
     index_path = acts / "index.jsonl"
     done = set()

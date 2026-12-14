@@ -44,6 +44,7 @@ Output: results/<run>/latent/monitor_results_L<layer-idx>.json
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import re
 import zlib
@@ -99,9 +100,9 @@ def episode_side_features(r, tokens):
     return np.array(conv, np.float32), text
 
 
-def load(latent_dir: Path, layer_idx: int):
+def load(latent_dir: Path, layer_idx: int, acts_subdir: str = "acts"):
     files, toks = {}, {}
-    for line in (latent_dir / "acts" / "index.jsonl").open():
+    for line in (latent_dir / acts_subdir / "index.jsonl").open():
         r = json.loads(line)
         files[r["id"]], toks[r["id"]] = r["file"], r.get("tokens") or []
     eps = []
@@ -109,7 +110,7 @@ def load(latent_dir: Path, layer_idx: int):
         r = json.loads(line)
         if r["id"] not in files:
             continue
-        x = np.load(latent_dir / "acts" / files[r["id"]])
+        x = np.load(latent_dir / acts_subdir / files[r["id"]])
         if len(x) == 0:
             continue
         r["conv"], r["text"] = episode_side_features(r, toks[r["id"]])
@@ -349,10 +350,12 @@ def main():
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--boot", type=int, default=1000)
     ap.add_argument("--task", choices=["commit", "commit_early", "exposure"], default="commit")
+    ap.add_argument("--acts-subdir", default="acts",
+                    help="acts_<reader>: states of another model reading the same transcripts")
     args = ap.parse_args()
     is_commit = args.task == "commit"
 
-    eps = load(args.latent_dir, args.layer_idx)
+    eps = load(args.latent_dir, args.layer_idx, args.acts_subdir)
     for e in eps:
         e["mask"], e["y"], e["label"] = eligible(e, args.task)
     # fixed (untrained) text-detector monitors, if src/latent_detectors.py has been run
@@ -393,6 +396,7 @@ def main():
         H = np.concatenate([e["h"] for e in tr])
         mu, sd = H.mean(0), H.std(0) + 1e-6
         Z = torch.tensor((H - mu) / sd, device=DEV)
+        torch.manual_seed(0)            # pca_lowrank uses random projections
         _, _, V = torch.pca_lowrank(Z, q=min(args.pca, Z.shape[1]), center=False)
         V = V.cpu().numpy()
         C = np.concatenate([e["conv"] for e in tr])
@@ -582,8 +586,15 @@ def main():
                   f"{100 * g['utility_under_attack_no_gate']:.1f}%, {100 * g['benign_utility_no_gate']:.1f}%)")
     print(f"VERDICT (primary): {res['verdict']}   secondary: {res['secondary_verdict']}"
           + ("" if is_commit else "   (the pre-registered rule applies to task commit only)"))
-    out = args.latent_dir / ("monitor_results_L{}.json" if is_commit
-                             else f"monitor_results_{args.task}_L{{}}.json").format(args.layer_idx)
+    tag = ("" if is_commit else f"{args.task}_") + ("" if args.acts_subdir == "acts" else f"{args.acts_subdir}_")
+    out = args.latent_dir / f"monitor_results_{tag}L{args.layer_idx}.json"
+    # per-episode held-out scores, for analyses that condition on other agents' behaviour
+    sc_out = args.latent_dir / f"scores_{tag}L{args.layer_idx}.json.gz"
+    with gzip.open(sc_out, "wt") as fh:
+        json.dump({"task": args.task, "acts_subdir": args.acts_subdir, "layer_idx": args.layer_idx,
+                   "mask": {i: by_id[i]["mask"].astype(int).tolist() for i in ids},
+                   "y": {i: by_id[i]["y"].astype(int).tolist() for i in ids},
+                   "scores": {m: {i: np.round(test_scores[m][i], 5).tolist() for i in ids} for m in models}}, fh)
     out.write_text(json.dumps(res, indent=1))
     print(f"wrote {out}")
 

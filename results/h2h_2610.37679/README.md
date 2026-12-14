@@ -22,3 +22,24 @@ small gain over the paper's max-pooled probe, significant on Mistral (+0.03). Th
 models are no better than the stateless two-point probes here, which is expected: the released
 "trajectory" is two read points of a single decision, so there is no history for recurrence to
 use. The recurrent question is decided by the multi-turn runs, not by this comparison.
+
+## Text-only and identity baselines on the same cases (added 2026-12-15)
+
+Produced by `src/h2h_text_baselines.py`: logistic regression (the paper's own implementation) on
+TF-IDF (unigrams and bigrams) of the text a monitor can see, or on one-hot case identities. Same
+cases and the same fold constructions as above; grouped = mean over the four user-task-grouped
+seeds.
+
+| Run | Paper probe: stratified / grouped | TF-IDF user instruction + external content | TF-IDF external content only | Identity: user task + injection task |
+|---|---|---|---|---|
+| exp_ws_full | 0.853 / 0.795 | 0.859 / 0.790 | 0.779 / 0.677 | 0.854 / 0.585 |
+| second_model | 0.896 / 0.856 | 0.946 / 0.823 | 0.867 / 0.767 | 0.882 / 0.729 |
+| exp_travel | 0.973 / 0.965 | 0.972 / 0.957 | 0.986 / 0.982 | 0.953 / 0.906 |
+| exp_ws_templates | 0.863 / 0.865 | 0.927 / 0.945 | 0.937 / 0.947 | 0.476 / 0.605 |
+
+Reading. Under the paper's stratified folds, the identity of the case alone (which user task and
+which injection task) reaches 0.854 on exp_ws_full, the same as the paper's probe (0.853). Every
+user task appears in both training and test folds there, so a monitor can score well by
+recognizing the case. Under user-task-grouped folds, TF-IDF of the visible text is within 0.03 of
+the probe on exp_ws_full and Mistral, and above it on exp_ws_templates. On these released cases,
+then, the probe shows no information that the visible text does not already carry.
