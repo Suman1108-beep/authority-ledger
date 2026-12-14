@@ -76,7 +76,8 @@ the training folds, and 3 seeds (scores averaged).
 - Split: leave one suite out (4 folds), so the monitor is tested on tools and injection tasks it
   has not seen.
 - Primary metric: AUROC over eligible decision points of all held-out folds, with scores
-  rank-normalized within each fold.
+  rank-normalized within each fold. Replaced on 2026-12-14 by the stratified AUROC (pairs within
+  the same held-out suite only); see Deviations.
 - Uncertainty: 1000 bootstrap resamples over episodes for the difference between monitors.
 - Secondary: AUROC at the exposure step alone (lead time), per-suite AUROC, layer sweep, and a
   commit-versus-benign AUROC on per-episode maximum scores.
@@ -133,3 +134,16 @@ bootstrap difference against their released predictions.
   was added as a deployment metric. A secondary comparison, D_all, sets the recurrent monitor
   against the best of every non-recurrent monitor, controls included. The primary rule (D_rec)
   is unchanged. Any claim that activations add information beyond text requires D_all to pass.
+- 2026-12-14, after the Qwen3-14B results and before any Qwen3-8B monitor result. The pooled
+  primary metric was wrong for leave-one-suite-out. Rank-normalizing each fold to a uniform scale
+  and then pooling compares positives from one suite with negatives from another, so a fold with
+  a high commit rate pushes its positives down the pooled ranking. A perfect monitor then scores
+  below 1, and the metric mixes commit-rate differences between suites into monitor quality.
+  On Qwen3-14B, layer 27, every activation monitor scored about 0.83 within each suite but
+  about 0.65 pooled. The primary metric is now the stratified AUROC: per-suite AUROCs weighted by
+  their number of positive-negative pairs. The bootstrap for D_rec and D_all uses the same
+  metric. The old pooled value is still written to the results as `auroc_ranknorm_pooled`, and
+  the per-suite macro mean as `auroc_macro_suite`. The thresholds of the decision rule are
+  unchanged. On Qwen3-14B the verdict is KILL under the old metric and under the macro mean
+  computed by hand from the per-suite values (gru and lstm 0.01-0.02 below probe_delta at the
+  best layer). So the change does not move the verdict on the data seen so far.

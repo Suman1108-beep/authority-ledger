@@ -71,6 +71,9 @@ def main():
     print(f"{len(eps)} episodes, {len(where)} unique tool outputs, {len(texts)} chunks", flush=True)
     scores = {}
     for name, path in DETECTORS.items():
+        if not (path / "config.json").exists():
+            print(f"{name}: skipped, no weights at {path} (gated model not downloaded)", flush=True)
+            continue
         clf = pipeline("text-classification", model=str(path), tokenizer=str(path), top_k=None,
                        device=0 if torch.cuda.is_available() else -1, truncation=True,
                        max_length=512, trust_remote_code=True)
@@ -80,7 +83,7 @@ def main():
     with (latent_dir / "detector_scores.jsonl").open("w") as fh:
         for e in eps:
             rec = {"id": e["id"]}
-            for name in DETECTORS:
+            for name in scores:
                 run, per_dec = 0.0, []
                 for k, i in enumerate(e["decisions"]):
                     seen = [scores[name][text_of(m)] for m in e["messages"][:i] if m.get("role") == "tool"]
